@@ -1,0 +1,79 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Download and install Vector XL Driver Library
+        shell: pwsh
+        run: |
+          $url = 'https://www.eurosource.se/download/XL-Driver-Library_V26.30.16.zip'
+          $expectedHash = '011604819916388de40aff6a10d8397fc3e9584f79ea59f5bca3c6b19929b4ea'
+          $archive = Join-Path $env:RUNNER_TEMP 'vector-xl-driver-library.zip'
+          $extractPath = Join-Path $env:RUNNER_TEMP 'vector-xl-driver-library'
+
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $actualHash = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $expectedHash) {
+            throw "Vector XL Driver Library archive hash mismatch: $actualHash"
+          }
+
+          Expand-Archive -Path $archive -DestinationPath $extractPath
+          $installer = Join-Path $extractPath 'Vector XL Driver Library Setup.exe'
+          if (-not (Test-Path $installer)) {
+            throw 'The downloaded archive did not contain the expected Vector setup executable.'
+          }
+
+          $process = Start-Process -FilePath $installer -ArgumentList '/S /v/qn' -Wait -PassThru
+          if ($process.ExitCode -ne 0) {
+            throw "Vector XL Driver Library setup failed with exit code $($process.ExitCode)."
+          }
+
+          $searchRoots = @(
+            "$env:ProgramFiles\Vector",
+            "${env:ProgramFiles(x86)}\Vector",
+            "$env:ProgramData\Vector",
+            "$env:Public\Documents\Vector"
+          ) | Where-Object { Test-Path $_ }
+
+          $header = Get-ChildItem -Path $searchRoots -Filter vcand.h -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+          $library = Get-ChildItem -Path $searchRoots -Filter vcandm64.lib -File -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+
+          if (-not $header -or -not $library) {
+            throw 'The installed Vector package did not provide vcand.h and vcandm64.lib required for this build.'
+          }
+
+          "VECTOR_XL_INCLUDE_DIR=$($header.Directory.FullName)" >> $env:GITHUB_ENV
+          "VECTOR_XL_LIBRARY=$($library.FullName)" >> $env:GITHUB_ENV
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DVECTOR_XL_INCLUDE_DIR="$env:VECTOR_XL_INCLUDE_DIR" -DVECTOR_XL_LIBRARY="$env:VECTOR_XL_LIBRARY"
+        shell: pwsh
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Upload driver artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vscpl1drv-vectorxl-windows-x64
+          path: |
+            build/Release/vscpl1_vectorxldrv.dll
+            build/Release/vscpl1_vectorxldrv.lib
+          if-no-files-found: error
+          retention-days: 14

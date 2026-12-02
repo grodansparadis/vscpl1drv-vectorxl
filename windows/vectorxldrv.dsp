@@ -131,7 +131,7 @@ SOURCE=..\..\..\common\canal.h
 # End Source File
 # Begin Source File
 
-SOURCE=..\..\..\common\canal_macro.h
+SOURCE=..\..\..\common\canal-macro.h
 # End Source File
 # Begin Source File
 

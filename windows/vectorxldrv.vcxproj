@@ -330,7 +330,7 @@ if exist "$(VSCP_HOME)\src\vscp\Build\$(ConfigurationName)" copy /Y "$(OutDir)/$
   <ItemGroup>
     <ClInclude Include="callback.h" />
     <ClInclude Include="..\..\..\common\canal.h" />
-    <ClInclude Include="..\..\..\common\canal_macro.h" />
+    <ClInclude Include="..\..\..\common\canal-macro.h" />
     <ClInclude Include="..\common\dlldrvobj.h" />
     <ClInclude Include="..\..\..\..\common\dllist.h" />
     <ClInclude Include="..\common\vectorxlobj.h" />

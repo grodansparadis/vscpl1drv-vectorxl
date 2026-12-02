@@ -340,7 +340,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\common\canal_macro.h"
+				RelativePath="..\..\..\common\canal-macro.h"
 				>
 			</File>
 			<File

@@ -44,7 +44,7 @@
 
 #include <canal.h>
 #include <vscp.h>
-#include <canal_macro.h>
+#include <canal-macro.h>
 #include <dllist.h>
 
 // Vector Includes
